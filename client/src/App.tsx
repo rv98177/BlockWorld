@@ -1,73 +1,54 @@
-import { Canvas } from "@react-three/fiber";
-import { Suspense, useEffect, useState } from "react";
-import { KeyboardControls } from "@react-three/drei";
-// import { useAudio } from "./lib/stores/useAudio";
+import { useEffect } from "react";
+import { useMinecraftGame } from "./lib/stores/useMinecraftGame";
+import { Menu } from "./components/Menu";
+import { GameScene } from "./components/GameScene";
+import { GameOver } from "./components/GameOver";
+import { SoundManager } from "./components/SoundManager";
 import "@fontsource/inter";
 
-// Import our game components
-
-// Define control keys for the game
-// const controls = [
-//   { name: "forward", keys: ["KeyW", "ArrowUp"] },
-//   { name: "backward", keys: ["KeyS", "ArrowDown"] },
-//   { name: "leftward", keys: ["KeyA", "ArrowLeft"] },
-//   { name: "rightward", keys: ["KeyD", "ArrowRight"] },
-//   { name: "punch", keys: ["KeyJ"] },
-//   { name: "kick", keys: ["KeyK"] },
-//   { name: "block", keys: ["KeyL"] },
-//   { name: "special", keys: ["Space"] },
-// ];
-
-// Main App component
 function App() {
-  //const { gamePhase } = useFighting();
-  const [showCanvas, setShowCanvas] = useState(false);
-
-  // Show the canvas once everything is loaded
+  const phase = useMinecraftGame((state) => state.phase);
+  const selectBlock = useMinecraftGame((state) => state.selectBlock);
+  
+  // Handle number key selection for blocks
   useEffect(() => {
-    setShowCanvas(true);
-  }, []);
-
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (phase !== "playing") return;
+      
+      const blockMap: Record<string, "grass" | "dirt" | "stone" | "wood"> = {
+        "1": "grass",
+        "2": "dirt",
+        "3": "stone",
+        "4": "wood",
+      };
+      
+      if (blockMap[e.key]) {
+        selectBlock(blockMap[e.key]);
+      }
+      
+      // ESC to exit pointer lock
+      if (e.key === "Escape") {
+        document.exitPointerLock();
+      }
+    };
+    
+    document.addEventListener("keydown", handleKeyPress);
+    
+    return () => {
+      document.removeEventListener("keydown", handleKeyPress);
+    };
+  }, [phase, selectBlock]);
+  
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}/>
-    // {showCanvas && (
-    //   <KeyboardControls map={controls}>
-    //     {gamePhase === 'menu' && <Menu />}
-
-    //     {gamePhase === 'character_selection' && <CharacterSelection />}
-
-    //     {(gamePhase === 'fighting' || gamePhase === 'round_end' || gamePhase === 'match_end') && (
-    //       <>
-    //         <Canvas
-    //           shadows
-    //           camera={{
-    //             position: [0, 2, 8],
-    //             fov: 45,
-    //             near: 0.1,
-    //             far: 1000
-    //           }}
-    //           gl={{
-    //             antialias: true,
-    //             powerPreference: "default"
-    //           }}
-    //         >
-    //           <color attach="background" args={["#111111"]} />
-
-    //           {/* Lighting */}
-    //           <Lights />
-
-    //           <Suspense fallback={null}>
-    //           </Suspense>
-    //         </Canvas>
-    //         <GameUI />
-    //       </>
-    //     )}
-
-    //     <ShortcutManager />
-    //     <SoundManager />
-    //   </KeyboardControls>
-    // )}
-    //</div>
+    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
+      {phase === "menu" && <Menu />}
+      
+      {phase === "playing" && <GameScene />}
+      
+      {phase === "dead" && <GameOver />}
+      
+      <SoundManager />
+    </div>
   );
 }
 
