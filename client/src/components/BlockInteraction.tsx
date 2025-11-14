@@ -1,8 +1,17 @@
 import { useEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { useMinecraftGame } from "@/lib/stores/useMinecraftGame";
+import { emitBlockParticles } from "./BlockParticles";
 import * as THREE from "three";
 import { useAudio } from "@/lib/stores/useAudio";
+
+const BLOCK_COLORS: Record<string, string> = {
+  grass: "#7cba3a",
+  dirt: "#8B4513",
+  stone: "#808080",
+  wood: "#8B7355",
+  water: "#3399ff",
+};
 
 const MAX_REACH = 5;
 
@@ -71,6 +80,11 @@ export function BlockInteraction() {
       if (hitBlock && hitPos) {
         if (event.button === 0) {
           // Left click - remove block
+          const block = getBlock(hitPos.x, hitPos.y, hitPos.z);
+          if (block) {
+            const color = BLOCK_COLORS[block.type] || "#808080";
+            emitBlockParticles(hitPos.x, hitPos.y, hitPos.z, color);
+          }
           removeBlock(hitPos.x, hitPos.y, hitPos.z);
           playHit();
         } else if (event.button === 2 && hitNormal) {

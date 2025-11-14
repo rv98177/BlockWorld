@@ -7,6 +7,7 @@ const BLOCK_COLORS: Record<BlockType, string> = {
   dirt: "#8B4513",
   stone: "#808080",
   wood: "#8B7355",
+  water: "#3399ff",
   air: "transparent",
 };
 
@@ -32,7 +33,7 @@ export function GameHUD() {
   const timeMinutes = Math.floor(gameTime / 60);
   const timeSeconds = Math.floor(gameTime % 60);
   
-  const blockTypes: BlockType[] = ["grass", "dirt", "stone", "wood"];
+  const blockTypes: BlockType[] = ["grass", "dirt", "stone", "wood", "water"];
   
   return (
     <div className="fixed inset-0 pointer-events-none">

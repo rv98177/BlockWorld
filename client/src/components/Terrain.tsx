@@ -29,6 +29,7 @@ export function Terrain() {
       dirt: [],
       stone: [],
       wood: [],
+      water: [],
       air: [],
     };
     
@@ -92,6 +93,23 @@ export function Terrain() {
         >
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial map={woodTexture} />
+        </mesh>
+      ))}
+      
+      {/* Water blocks */}
+      {blocksByType.water.map((block) => (
+        <mesh
+          key={`${block.x},${block.y},${block.z}`}
+          position={[block.x, block.y, block.z]}
+          receiveShadow
+        >
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial 
+            color="#3399ff" 
+            transparent 
+            opacity={0.6}
+            depthWrite={false}
+          />
         </mesh>
       ))}
     </group>

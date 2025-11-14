@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
+import { createNoise, generateTerrainHeight } from "../noise";
 
-export type BlockType = "grass" | "dirt" | "stone" | "wood" | "air";
+export type BlockType = "grass" | "dirt" | "stone" | "wood" | "water" | "air";
 
 export interface Block {
   type: BlockType;
@@ -15,6 +16,14 @@ export interface Zombie {
   position: [number, number, number];
   health: number;
   velocity: [number, number, number];
+}
+
+export interface DroppedItem {
+  id: string;
+  blockType: BlockType;
+  position: [number, number, number];
+  velocity: [number, number, number];
+  rotation: number;
 }
 
 export interface CraftingRecipe {
@@ -38,6 +47,7 @@ export interface GameState {
   // World state
   blocks: Map<string, Block>;
   zombies: Map<string, Zombie>;
+  droppedItems: Map<string, DroppedItem>;
   
   // Time
   gameTime: number;
@@ -54,6 +64,7 @@ export interface GameState {
   pauseGame: () => void;
   resumeGame: () => void;
   gameOver: () => void;
+  respawn: () => void;
   
   // Player actions
   takeDamage: (amount: number) => void;
@@ -76,6 +87,12 @@ export interface GameState {
   removeZombie: (id: string) => void;
   updateZombie: (id: string, updates: Partial<Zombie>) => void;
   damageZombie: (id: string, damage: number) => void;
+  
+  // Dropped items
+  dropItem: (item: DroppedItem) => void;
+  pickupItem: (id: string) => void;
+  updateDroppedItem: (id: string, updates: Partial<DroppedItem>) => void;
+  dropInventoryItems: () => void;
   
   // Time management
   updateTime: (deltaTime: number) => void;
@@ -105,6 +122,7 @@ export const useMinecraftGame = create<GameState>()(
       dirt: 0,
       stone: 0,
       wood: 0,
+      water: 0,
       air: 0,
     },
     selectedBlock: "grass",
@@ -112,6 +130,7 @@ export const useMinecraftGame = create<GameState>()(
     // World state
     blocks: new Map(),
     zombies: new Map(),
+    droppedItems: new Map(),
     
     // Time
     gameTime: 0,
@@ -125,26 +144,27 @@ export const useMinecraftGame = create<GameState>()(
     
     // Actions
     startGame: () => {
-      // Generate initial terrain
+      // Generate initial terrain with Perlin noise
       const newBlocks = new Map<string, Block>();
-      const CHUNK_SIZE = 16;
+      const CHUNK_SIZE = 20;
+      const noise = createNoise(12345); // Fixed seed for consistent terrain
       
       for (let x = -CHUNK_SIZE; x < CHUNK_SIZE; x++) {
         for (let z = -CHUNK_SIZE; z < CHUNK_SIZE; z++) {
-          const height = Math.floor(
-            2 + 
-            Math.sin(x * 0.1) * 2 + 
-            Math.cos(z * 0.1) * 2
-          );
+          // Use noise for natural terrain generation
+          const height = generateTerrainHeight(x, z, noise);
           
           for (let y = 0; y <= height; y++) {
             let blockType: BlockType;
             
             if (y === height) {
+              // Grass on top
               blockType = "grass";
-            } else if (y >= height - 2) {
+            } else if (y >= height - 3) {
+              // Dirt layer
               blockType = "dirt";
             } else {
+              // Stone at bottom
               blockType = "stone";
             }
             
@@ -157,22 +177,42 @@ export const useMinecraftGame = create<GameState>()(
             });
           }
           
-          // Add some wood blocks (trees)
-          if (Math.random() > 0.97 && height > 2) {
-            for (let y = height + 1; y <= height + 4; y++) {
-              const key = blockKey(x, y, z);
-              newBlocks.set(key, {
-                type: "wood",
-                x,
-                y,
-                z,
-              });
+          // Add trees on higher, flat areas
+          if (Math.random() > 0.96 && height > 5 && height < 12) {
+            // Check if area is relatively flat
+            const h1 = generateTerrainHeight(x + 1, z, noise);
+            const h2 = generateTerrainHeight(x, z + 1, noise);
+            if (Math.abs(h1 - height) <= 1 && Math.abs(h2 - height) <= 1) {
+              // Tree trunk
+              for (let y = height + 1; y <= height + 4; y++) {
+                const key = blockKey(x, y, z);
+                newBlocks.set(key, {
+                  type: "wood",
+                  x,
+                  y,
+                  z,
+                });
+              }
+              // Tree leaves
+              const leafY = height + 4;
+              for (let dx = -1; dx <= 1; dx++) {
+                for (let dz = -1; dz <= 1; dz++) {
+                  if (dx === 0 && dz === 0) continue;
+                  const key = blockKey(x + dx, leafY, z + dz);
+                  newBlocks.set(key, {
+                    type: "grass",
+                    x: x + dx,
+                    y: leafY,
+                    z: z + dz,
+                  });
+                }
+              }
             }
           }
         }
       }
       
-      console.log(`Generated ${newBlocks.size} blocks`);
+      console.log(`Generated ${newBlocks.size} blocks with procedural terrain`);
       
       set({
         phase: "playing",
@@ -187,6 +227,7 @@ export const useMinecraftGame = create<GameState>()(
           dirt: 20,
           stone: 10,
           wood: 10,
+          water: 10,
           air: 0,
         },
       });
@@ -209,6 +250,8 @@ export const useMinecraftGame = create<GameState>()(
       set((state) => {
         const newHealth = Math.max(0, state.health - amount);
         if (newHealth === 0) {
+          // Drop inventory items on death
+          get().dropInventoryItems();
           return { health: newHealth, phase: "dead" };
         }
         return { health: newHealth };
@@ -334,6 +377,107 @@ export const useMinecraftGame = create<GameState>()(
       }
     },
     
+    // Dropped items management
+    dropItem: (item: DroppedItem) => {
+      set((state) => {
+        const newDroppedItems = new Map(state.droppedItems);
+        newDroppedItems.set(item.id, item);
+        return { droppedItems: newDroppedItems };
+      });
+    },
+    
+    pickupItem: (id: string) => {
+      set((state) => {
+        const newDroppedItems = new Map(state.droppedItems);
+        const item = newDroppedItems.get(id);
+        
+        if (item) {
+          const newInventory = { ...state.inventory };
+          newInventory[item.blockType] = (newInventory[item.blockType] || 0) + 1;
+          newDroppedItems.delete(id);
+          
+          return { droppedItems: newDroppedItems, inventory: newInventory };
+        }
+        
+        return {};
+      });
+    },
+    
+    updateDroppedItem: (id: string, updates: Partial<DroppedItem>) => {
+      set((state) => {
+        const newDroppedItems = new Map(state.droppedItems);
+        const item = newDroppedItems.get(id);
+        if (item) {
+          newDroppedItems.set(id, { ...item, ...updates });
+        }
+        return { droppedItems: newDroppedItems };
+      });
+    },
+    
+    dropInventoryItems: () => {
+      const state = get();
+      const [x, y, z] = state.playerPosition;
+      
+      let itemCounter = 0;
+      Object.entries(state.inventory).forEach(([blockType, count]) => {
+        if (count > 0 && blockType !== "air") {
+          for (let i = 0; i < count; i++) {
+            const angle = (itemCounter / 20) * Math.PI * 2;
+            const distance = 2;
+            
+            get().dropItem({
+              id: `dropped_${Date.now()}_${itemCounter}`,
+              blockType: blockType as BlockType,
+              position: [
+                x + Math.cos(angle) * distance,
+                y + 1,
+                z + Math.sin(angle) * distance,
+              ],
+              velocity: [
+                Math.cos(angle) * 3,
+                5,
+                Math.sin(angle) * 3,
+              ],
+              rotation: 0,
+            });
+            
+            itemCounter++;
+          }
+        }
+      });
+      
+      // Clear inventory after dropping
+      set({
+        inventory: {
+          grass: 0,
+          dirt: 0,
+          stone: 0,
+          wood: 0,
+          water: 0,
+          air: 0,
+        },
+      });
+    },
+    
+    // Respawn
+    respawn: () => {
+      set({
+        phase: "playing",
+        health: 100,
+        hunger: 100,
+        playerPosition: [0, 20, 0],
+        droppedItems: new Map(),
+        inventory: {
+          grass: 20,
+          dirt: 20,
+          stone: 10,
+          wood: 10,
+          water: 10,
+          air: 0,
+        },
+      });
+    },
+    
     // Time management
     updateTime: (deltaTime: number) => {
       set((state) => {
@@ -352,6 +496,8 @@ export const useMinecraftGame = create<GameState>()(
         if (newHunger === 0) {
           newHealth = Math.max(0, state.health - (2 * deltaTime)); // 2 damage per second when starving
           if (newHealth === 0) {
+            // Drop inventory items on death
+            get().dropInventoryItems();
             return { 
               gameTime: newTime, 
               isNight: isNowNight,

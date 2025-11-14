@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Terrain } from "./Terrain";
 import { Player } from "./Player";
 import { BlockInteraction } from "./BlockInteraction";
+import { BlockParticles } from "./BlockParticles";
 import { ZombieSpawner } from "./ZombieSpawner";
 import { Combat } from "./Combat";
 import { DayNightCycle } from "./DayNightCycle";
@@ -49,6 +50,7 @@ export function GameScene() {
         <Suspense fallback={null}>
           <Terrain />
           <ZombieSpawner />
+          <BlockParticles />
         </Suspense>
         
         <Player />
