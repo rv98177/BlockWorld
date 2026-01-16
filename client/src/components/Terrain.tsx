@@ -7,8 +7,7 @@ export function Terrain() {
   const blocks = useMinecraftGame((state) => state.blocks);
   
   const grassTexture = useTexture("/textures/grass.png");
-  const dirtTexture = useTexture("/textures/dirt.jpg");
-  const stoneTexture = useTexture("/textures/stone.jpg");
+  const sandTexture = useTexture("/textures/sand.jpg");
   const woodTexture = useTexture("/textures/wood.jpg");
   
   const meshRefs = {
@@ -49,11 +48,11 @@ export function Terrain() {
       </instancedMesh>
       <instancedMesh ref={meshRefs.dirt} args={[undefined, undefined, 2000]} castShadow receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#8B4513" />
+        <meshStandardMaterial color="#5d4037" />
       </instancedMesh>
       <instancedMesh ref={meshRefs.stone} args={[undefined, undefined, 2000]} castShadow receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#808080" />
+        <meshStandardMaterial color="#757575" />
       </instancedMesh>
       <instancedMesh ref={meshRefs.wood} args={[undefined, undefined, 500]} castShadow receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
