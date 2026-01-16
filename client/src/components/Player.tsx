@@ -75,7 +75,7 @@ export function Player() {
     
     const handleMouseMove = (event: MouseEvent) => {
       if (document.pointerLockElement && phase === "playing") {
-        const sensitivity = 0.002;
+        const sensitivity = 0.001;
         
         yaw -= event.movementX * sensitivity;
         pitch -= event.movementY * sensitivity;
