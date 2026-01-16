@@ -32,8 +32,8 @@ export function DayNightCycle() {
       
       // Lighting intensity
       if (isNight) {
-        sunRef.current.intensity = 0.2;
-        ambientRef.current.intensity = 0.1;
+        sunRef.current.intensity = 0.4; // Increased from 0.2
+        ambientRef.current.intensity = 0.3; // Increased from 0.1
       } else {
         sunRef.current.intensity = 1;
         ambientRef.current.intensity = 0.5;
