@@ -31,8 +31,8 @@ export function ZombieSpawner() {
         const angle = Math.random() * Math.PI * 2;
         const distance = SPAWN_DISTANCE + Math.random() * 5;
         
-        const spawnX = playerPosition[0] + Math.cos(angle) * distance;
-        const spawnZ = playerPosition[2] + Math.sin(angle) * distance;
+        const spawnX = Math.max(-11, Math.min(11, playerPosition[0] + Math.cos(angle) * distance));
+        const spawnZ = Math.max(-11, Math.min(11, playerPosition[2] + Math.sin(angle) * distance));
         
         // Find ground level
         let spawnY = 5; // Default spawn height
