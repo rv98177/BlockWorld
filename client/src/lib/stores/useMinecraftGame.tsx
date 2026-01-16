@@ -146,28 +146,16 @@ export const useMinecraftGame = create<GameState>()(
     startGame: () => {
       // Generate initial terrain with Perlin noise
       const newBlocks = new Map<string, Block>();
-      const CHUNK_SIZE = 20;
+      const CHUNK_SIZE = 10; // Reduced size for performance
       const noise = createNoise(12345); // Fixed seed for consistent terrain
       
       for (let x = -CHUNK_SIZE; x < CHUNK_SIZE; x++) {
         for (let z = -CHUNK_SIZE; z < CHUNK_SIZE; z++) {
-          // Use noise for natural terrain generation
-          const height = generateTerrainHeight(x, z, noise);
+          // Simple flat ground for testing
+          const height = 1;
           
           for (let y = 0; y <= height; y++) {
-            let blockType: BlockType;
-            
-            if (y === height) {
-              // Grass on top
-              blockType = "grass";
-            } else if (y >= height - 3) {
-              // Dirt layer
-              blockType = "dirt";
-            } else {
-              // Stone at bottom
-              blockType = "stone";
-            }
-            
+            const blockType = "grass";
             const key = blockKey(x, y, z);
             newBlocks.set(key, {
               type: blockType,
@@ -176,43 +164,10 @@ export const useMinecraftGame = create<GameState>()(
               z,
             });
           }
-          
-          // Add trees on higher, flat areas
-          if (Math.random() > 0.96 && height > 5 && height < 12) {
-            // Check if area is relatively flat
-            const h1 = generateTerrainHeight(x + 1, z, noise);
-            const h2 = generateTerrainHeight(x, z + 1, noise);
-            if (Math.abs(h1 - height) <= 1 && Math.abs(h2 - height) <= 1) {
-              // Tree trunk
-              for (let y = height + 1; y <= height + 4; y++) {
-                const key = blockKey(x, y, z);
-                newBlocks.set(key, {
-                  type: "wood",
-                  x,
-                  y,
-                  z,
-                });
-              }
-              // Tree leaves
-              const leafY = height + 4;
-              for (let dx = -1; dx <= 1; dx++) {
-                for (let dz = -1; dz <= 1; dz++) {
-                  if (dx === 0 && dz === 0) continue;
-                  const key = blockKey(x + dx, leafY, z + dz);
-                  newBlocks.set(key, {
-                    type: "grass",
-                    x: x + dx,
-                    y: leafY,
-                    z: z + dz,
-                  });
-                }
-              }
-            }
-          }
         }
       }
       
-      console.log(`Generated ${newBlocks.size} blocks with procedural terrain`);
+      console.log(`Generated ${newBlocks.size} blocks`);
       
       set({
         phase: "playing",
