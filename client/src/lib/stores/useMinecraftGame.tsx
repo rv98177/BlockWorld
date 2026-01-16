@@ -146,23 +146,20 @@ export const useMinecraftGame = create<GameState>()(
     startGame: () => {
       // Generate initial terrain with Perlin noise
       const newBlocks = new Map<string, Block>();
-      const CHUNK_SIZE = 10; // Reduced size for performance
-      const noise = createNoise(12345); // Fixed seed for consistent terrain
+      const CHUNK_SIZE = 12; // Slightly larger but still safe
+      const noise = createNoise(12345);
       
       for (let x = -CHUNK_SIZE; x < CHUNK_SIZE; x++) {
         for (let z = -CHUNK_SIZE; z < CHUNK_SIZE; z++) {
-          // Simple flat ground for testing
-          const height = 1;
+          const height = generateTerrainHeight(x, z, noise);
           
           for (let y = 0; y <= height; y++) {
-            const blockType = "grass";
+            let blockType: BlockType = "stone";
+            if (y === height) blockType = "grass";
+            else if (y >= height - 2) blockType = "dirt";
+            
             const key = blockKey(x, y, z);
-            newBlocks.set(key, {
-              type: blockType,
-              x,
-              y,
-              z,
-            });
+            newBlocks.set(key, { type: blockType, x, y, z });
           }
         }
       }

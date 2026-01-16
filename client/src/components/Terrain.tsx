@@ -5,29 +5,60 @@ import { useTexture } from "@react-three/drei";
 
 export function Terrain() {
   const blocks = useMinecraftGame((state) => state.blocks);
-  const meshRef = useRef<THREE.InstancedMesh>(null);
   
   const grassTexture = useTexture("/textures/grass.png");
+  const dirtTexture = useTexture("/textures/dirt.jpg");
+  const stoneTexture = useTexture("/textures/stone.jpg");
+  const woodTexture = useTexture("/textures/wood.jpg");
   
-  // Group blocks for instanced rendering
-  const blockArray = useMemo(() => Array.from(blocks.values()), [blocks]);
-  
-  useEffect(() => {
-    if (!meshRef.current) return;
-    
-    const tempObject = new THREE.Object3D();
-    blockArray.forEach((block, i) => {
-      tempObject.position.set(block.x, block.y, block.z);
-      tempObject.updateMatrix();
-      meshRef.current!.setMatrixAt(i, tempObject.matrix);
+  const meshRefs = {
+    grass: useRef<THREE.InstancedMesh>(null),
+    dirt: useRef<THREE.InstancedMesh>(null),
+    stone: useRef<THREE.InstancedMesh>(null),
+    wood: useRef<THREE.InstancedMesh>(null),
+  };
+
+  const blocksByType = useMemo(() => {
+    const grouped: Record<string, Block[]> = { grass: [], dirt: [], stone: [], wood: [] };
+    blocks.forEach(b => {
+      if (grouped[b.type]) grouped[b.type].push(b);
     });
-    meshRef.current.instanceMatrix.needsUpdate = true;
-  }, [blockArray]);
+    return grouped;
+  }, [blocks]);
+
+  useEffect(() => {
+    const tempObject = new THREE.Object3D();
+    Object.entries(blocksByType).forEach(([type, items]) => {
+      const mesh = meshRefs[type as keyof typeof meshRefs].current;
+      if (!mesh) return;
+      items.forEach((block, i) => {
+        tempObject.position.set(block.x, block.y, block.z);
+        tempObject.updateMatrix();
+        mesh.setMatrixAt(i, tempObject.matrix);
+      });
+      mesh.count = items.length;
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  }, [blocksByType]);
 
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, blockArray.length]} castShadow receiveShadow>
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial map={grassTexture} />
-    </instancedMesh>
+    <group>
+      <instancedMesh ref={meshRefs.grass} args={[undefined, undefined, 2000]} castShadow receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial map={grassTexture} />
+      </instancedMesh>
+      <instancedMesh ref={meshRefs.dirt} args={[undefined, undefined, 2000]} castShadow receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#8B4513" />
+      </instancedMesh>
+      <instancedMesh ref={meshRefs.stone} args={[undefined, undefined, 2000]} castShadow receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#808080" />
+      </instancedMesh>
+      <instancedMesh ref={meshRefs.wood} args={[undefined, undefined, 500]} castShadow receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial map={woodTexture} />
+      </instancedMesh>
+    </group>
   );
 }
