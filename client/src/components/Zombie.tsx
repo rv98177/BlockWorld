@@ -20,7 +20,7 @@ export function Zombie({ zombie }: ZombieProps) {
   
   const lastAttackTime = useRef(0);
   const ATTACK_COOLDOWN = 1.5;
-  const ATTACK_DAMAGE = 15;
+  const ATTACK_DAMAGE = 5; // Reduced from 15
   const ATTACK_RANGE = 1.2;
 
   const takeDamage = useMinecraftGame((state) => state.takeDamage);
