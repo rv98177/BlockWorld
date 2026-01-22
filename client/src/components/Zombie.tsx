@@ -18,6 +18,13 @@ export function Zombie({ zombie }: ZombieProps) {
   const getBlock = useMinecraftGame((state) => state.getBlock);
   const phase = useMinecraftGame((state) => state.phase);
   
+  const lastAttackTime = useRef(0);
+  const ATTACK_COOLDOWN = 1.5;
+  const ATTACK_DAMAGE = 15;
+  const ATTACK_RANGE = 1.2;
+
+  const takeDamage = useMinecraftGame((state) => state.takeDamage);
+  
   useFrame((state, delta) => {
     if (phase !== "playing" || !meshRef.current) return;
     
@@ -26,9 +33,17 @@ export function Zombie({ zombie }: ZombieProps) {
     
     // Calculate direction to player
     const dx = px - zx;
+    const dy = py - zy;
     const dz = pz - zz;
     const distance = Math.sqrt(dx * dx + dz * dz);
     
+    // Attack player
+    const currentTime = state.clock.getElapsedTime();
+    if (distance < ATTACK_RANGE && currentTime - lastAttackTime.current > ATTACK_COOLDOWN) {
+      takeDamage(ATTACK_DAMAGE);
+      lastAttackTime.current = currentTime;
+    }
+
     if (distance > 0.5) {
       // Normalize and move towards player
       const moveX = (dx / distance) * ZOMBIE_SPEED * delta;

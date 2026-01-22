@@ -30,11 +30,41 @@ export function BlockInteraction() {
   const playHit = useAudio((state) => state.playHit);
   const playSuccess = useAudio((state) => state.playSuccess);
   
+  const zombies = useMinecraftGame((state) => state.zombies);
+  const damageZombie = useMinecraftGame((state) => state.damageZombie);
+  
   useEffect(() => {
     const handleMouseDown = (event: MouseEvent) => {
       if (!document.pointerLockElement || phase !== "playing") return;
+
+      // Check for zombie hits first (left click)
+      if (event.button === 0) {
+        const direction = new THREE.Vector3();
+        camera.getWorldDirection(direction);
+        const ray = new THREE.Ray(camera.position, direction);
+        
+        const zombiesArray = Array.from(zombies.values());
+        for (const zombie of zombiesArray) {
+          const zombiePos = new THREE.Vector3(...zombie.position);
+          const distance = camera.position.distanceTo(zombiePos);
+          
+          if (distance < MAX_REACH) {
+            // Simple bounding box check for zombie
+            const box = new THREE.Box3().setFromCenterAndSize(
+              zombiePos.clone().add(new THREE.Vector3(0, 0.8, 0)),
+              new THREE.Vector3(1, 2, 1)
+            );
+            
+            if (ray.intersectsBox(box)) {
+              damageZombie(zombie.id, 25);
+              playHit();
+              return; // Exit early if we hit a zombie
+            }
+          }
+        }
+      }
       
-      // Set up raycaster
+      // Set up raycaster for blocks
       raycaster.current.setFromCamera(new THREE.Vector2(0, 0), camera);
       raycaster.current.far = MAX_REACH;
       
