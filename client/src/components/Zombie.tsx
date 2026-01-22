@@ -57,11 +57,21 @@ export function Zombie({ zombie }: ZombieProps) {
       const blockAt = getBlock(Math.round(newX), Math.round(zy), Math.round(newZ));
       
       // Only move if there's ground below and no block in the way
-      if (blockBelow && !blockAt) {
-        // Update zombie position
-        updateZombie(zombie.id, {
-          position: [newX, zy, newZ],
-        });
+      if (blockBelow) {
+        if (blockAt) {
+          // Jump logic: If blocked but can jump over
+          const blockAbove = getBlock(Math.round(newX), Math.round(zy + 1), Math.round(newZ));
+          if (!blockAbove) {
+            updateZombie(zombie.id, {
+              position: [newX, zy + 1, newZ],
+            });
+          }
+        } else {
+          // Update zombie position normally
+          updateZombie(zombie.id, {
+            position: [newX, zy, newZ],
+          });
+        }
         
         // Rotate to face player
         const angle = Math.atan2(dx, dz);
