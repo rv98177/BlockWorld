@@ -143,7 +143,6 @@ export const useMinecraftGame = create<GameState>()(
     startGame: () => {
       // Generate initial terrain with Perlin noise
       const newBlocks = new Map<string, Block>();
-      const newChests = new Map<string, Chest>();
       const CHUNK_SIZE = 16;
       const noise = createNoise(12345);
       
@@ -166,22 +165,6 @@ export const useMinecraftGame = create<GameState>()(
               newBlocks.set(blockKey(x, y, z), { type: "wood", x, y, z });
             }
           }
-
-          // Generate Chests
-          if (Math.random() > 0.98) {
-            const chestId = `chest_${x}_${z}`;
-            newBlocks.set(blockKey(x, height + 1, z), { type: "chest", x, y: height + 1, z });
-            newChests.set(chestId, {
-              id: chestId,
-              x,
-              y: height + 1,
-              z,
-              items: [
-                { id: `sword_${chestId}`, type: "sword", name: "Iron Sword", value: 50 },
-                { id: `food_${chestId}`, type: "food", name: "Apple", value: 30 }
-              ]
-            });
-          }
         }
       }
       
@@ -192,7 +175,7 @@ export const useMinecraftGame = create<GameState>()(
         gameTime: 0,
         zombies: new Map(),
         blocks: newBlocks,
-        chests: newChests,
+        chests: new Map(),
         isNight: false,
         inventory: {
           grass: 20,
