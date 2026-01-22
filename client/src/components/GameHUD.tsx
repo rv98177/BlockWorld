@@ -28,6 +28,10 @@ export function GameHUD() {
   
   const healthPercent = (health / maxHealth) * 100;
   const hungerPercent = (hunger / maxHunger) * 100;
+  const items = useMinecraftGame((state) => state.items);
+  const selectedItem = useMinecraftGame((state) => state.selectedItem);
+  const selectItem = useMinecraftGame((state) => state.selectItem);
+  const eat = useMinecraftGame((state) => state.eat);
   
   const timeOfDay = isNight ? "Night" : "Day";
   const timeMinutes = Math.floor(gameTime / 60);
@@ -95,6 +99,46 @@ export function GameHUD() {
           </div>
         </div>
       </div>
+      
+      {/* Bottom center - Items/Food Hotbar */}
+      {items.length > 0 && (
+        <div className="absolute bottom-24 left-1/2 transform -translate-x-1/2 pointer-events-auto">
+          <div className="bg-black/70 px-4 py-2 rounded-lg backdrop-blur-sm">
+            <div className="text-white text-[10px] mb-1 text-center uppercase tracking-wider opacity-60">Items & Food</div>
+            <div className="flex gap-2">
+              {items.map((item) => {
+                const isSelected = item.id === selectedItem;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      if (isSelected && item.type === "food") {
+                        eat(item.id);
+                      } else {
+                        selectItem(item.id);
+                      }
+                    }}
+                    className={`relative w-12 h-12 rounded flex flex-col items-center justify-center transition-all ${
+                      isSelected
+                        ? "ring-2 ring-yellow-400 bg-yellow-400/20"
+                        : "ring-1 ring-gray-600 hover:ring-gray-400 bg-white/5"
+                    }`}
+                  >
+                    <div className="text-[10px] text-white font-bold text-center px-1 leading-tight">
+                      {item.name}
+                    </div>
+                    {item.type === "food" && (isSelected ? (
+                      <div className="text-[8px] text-yellow-400 font-bold mt-1 animate-pulse">CLICK AGAIN</div>
+                    ) : (
+                      <div className="text-[8px] text-orange-400 font-bold mt-1">+{item.value}</div>
+                    ))}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
       
       {/* Bottom center - Inventory/Hotbar */}
       <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 pointer-events-auto">
