@@ -33,7 +33,7 @@ export function Zombie({ zombie }: ZombieProps) {
     
     // Calculate direction to player
     const dx = px - zx;
-    const dy = py - zy;
+    // dy is not used for distance in this simplified move logic but kept for future use
     const dz = pz - zz;
     const distance = Math.sqrt(dx * dx + dz * dz);
     

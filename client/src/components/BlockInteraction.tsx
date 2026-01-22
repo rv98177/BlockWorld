@@ -32,10 +32,16 @@ export function BlockInteraction() {
   
   const zombies = useMinecraftGame((state) => state.zombies);
   const damageZombie = useMinecraftGame((state) => state.damageZombie);
+  const openChest = useMinecraftGame((state) => state.openChest);
+  const items = useMinecraftGame((state) => state.items);
+  const selectedItem = useMinecraftGame((state) => state.selectedItem);
   
   useEffect(() => {
     const handleMouseDown = (event: MouseEvent) => {
       if (!document.pointerLockElement || phase !== "playing") return;
+
+      const currentItem = items.find(i => i.id === selectedItem);
+      const attackDamage = currentItem?.type === "sword" ? currentItem.value : 25;
 
       // Check for zombie hits first (left click)
       if (event.button === 0) {
@@ -56,7 +62,7 @@ export function BlockInteraction() {
             );
             
             if (ray.intersectsBox(box)) {
-              damageZombie(zombie.id, 25);
+              damageZombie(zombie.id, attackDamage);
               playHit();
               return; // Exit early if we hit a zombie
             }
@@ -114,6 +120,10 @@ export function BlockInteraction() {
           if (block) {
             const color = BLOCK_COLORS[block.type] || "#808080";
             emitBlockParticles(hitPos.x, hitPos.y, hitPos.z, color);
+            
+            if (block.type === "chest") {
+              openChest(hitPos.x, hitPos.y, hitPos.z);
+            }
           }
           removeBlock(hitPos.x, hitPos.y, hitPos.z);
           playHit();

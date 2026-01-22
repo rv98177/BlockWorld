@@ -15,10 +15,11 @@ export function Terrain() {
     dirt: useRef<THREE.InstancedMesh>(null),
     stone: useRef<THREE.InstancedMesh>(null),
     wood: useRef<THREE.InstancedMesh>(null),
+    chest: useRef<THREE.InstancedMesh>(null),
   };
 
   const blocksByType = useMemo(() => {
-    const grouped: Record<string, Block[]> = { grass: [], dirt: [], stone: [], wood: [] };
+    const grouped: Record<string, Block[]> = { grass: [], dirt: [], stone: [], wood: [], chest: [] };
     blocks.forEach(b => {
       if (grouped[b.type]) grouped[b.type].push(b);
     });
@@ -42,21 +43,25 @@ export function Terrain() {
 
   return (
     <group>
-      <instancedMesh ref={meshRefs.grass} args={[undefined, undefined, 2000]} castShadow receiveShadow>
+      <instancedMesh ref={meshRefs.grass} args={[undefined, undefined, 4000]} castShadow receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial map={grassTexture} />
       </instancedMesh>
-      <instancedMesh ref={meshRefs.dirt} args={[undefined, undefined, 2000]} castShadow receiveShadow>
+      <instancedMesh ref={meshRefs.dirt} args={[undefined, undefined, 4000]} castShadow receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#5d4037" />
       </instancedMesh>
-      <instancedMesh ref={meshRefs.stone} args={[undefined, undefined, 2000]} castShadow receiveShadow>
+      <instancedMesh ref={meshRefs.stone} args={[undefined, undefined, 4000]} castShadow receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#757575" />
       </instancedMesh>
-      <instancedMesh ref={meshRefs.wood} args={[undefined, undefined, 500]} castShadow receiveShadow>
+      <instancedMesh ref={meshRefs.wood} args={[undefined, undefined, 1000]} castShadow receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial map={woodTexture} />
+      </instancedMesh>
+      <instancedMesh ref={meshRefs.chest} args={[undefined, undefined, 100]} castShadow receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#8d6e63" />
       </instancedMesh>
     </group>
   );

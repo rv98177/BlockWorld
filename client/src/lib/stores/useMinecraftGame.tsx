@@ -2,35 +2,21 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { createNoise, generateTerrainHeight } from "../noise";
 
-export type BlockType = "grass" | "dirt" | "stone" | "wood" | "water" | "air";
+export type BlockType = "grass" | "dirt" | "stone" | "wood" | "water" | "air" | "chest";
 
-export interface Block {
-  type: BlockType;
+export interface Item {
+  id: string;
+  type: "sword" | "pickaxe" | "food";
+  name: string;
+  value: number; // Damage for sword, speed for pickaxe, hunger for food
+}
+
+export interface Chest {
+  id: string;
   x: number;
   y: number;
   z: number;
-}
-
-export interface Zombie {
-  id: string;
-  position: [number, number, number];
-  health: number;
-  velocity: [number, number, number];
-}
-
-export interface DroppedItem {
-  id: string;
-  blockType: BlockType;
-  position: [number, number, number];
-  velocity: [number, number, number];
-  rotation: number;
-}
-
-export interface CraftingRecipe {
-  id: string;
-  name: string;
-  requires: { block: BlockType; count: number }[];
-  produces: { item: string; count: number };
+  items: Item[];
 }
 
 export interface GameState {
@@ -42,12 +28,15 @@ export interface GameState {
   
   // Inventory
   inventory: Record<BlockType, number>;
+  items: Item[]; // Tools and food
   selectedBlock: BlockType;
+  selectedItem: string | null;
   
   // World state
   blocks: Map<string, Block>;
   zombies: Map<string, Zombie>;
   droppedItems: Map<string, DroppedItem>;
+  chests: Map<string, Chest>;
   
   // Time
   gameTime: number;
@@ -70,7 +59,7 @@ export interface GameState {
   takeDamage: (amount: number) => void;
   heal: (amount: number) => void;
   decreaseHunger: (amount: number) => void;
-  eat: (amount: number) => void;
+  eat: (itemId: string) => void;
   
   // Block management
   addBlock: (block: Block) => void;
@@ -81,6 +70,10 @@ export interface GameState {
   addToInventory: (blockType: BlockType, count: number) => void;
   removeFromInventory: (blockType: BlockType, count: number) => boolean;
   selectBlock: (blockType: BlockType) => void;
+  selectItem: (itemId: string | null) => void;
+  
+  // Chest management
+  openChest: (x: number, y: number, z: number) => void;
   
   // Zombie management
   addZombie: (zombie: Zombie) => void;
@@ -124,13 +117,17 @@ export const useMinecraftGame = create<GameState>()(
       wood: 0,
       water: 0,
       air: 0,
+      chest: 0,
     },
+    items: [],
     selectedBlock: "grass",
+    selectedItem: null,
     
     // World state
     blocks: new Map(),
     zombies: new Map(),
     droppedItems: new Map(),
+    chests: new Map(),
     
     // Time
     gameTime: 0,
@@ -146,7 +143,8 @@ export const useMinecraftGame = create<GameState>()(
     startGame: () => {
       // Generate initial terrain with Perlin noise
       const newBlocks = new Map<string, Block>();
-      const CHUNK_SIZE = 12; // Slightly larger but still safe
+      const newChests = new Map<string, Chest>();
+      const CHUNK_SIZE = 16;
       const noise = createNoise(12345);
       
       for (let x = -CHUNK_SIZE; x < CHUNK_SIZE; x++) {
@@ -161,10 +159,31 @@ export const useMinecraftGame = create<GameState>()(
             const key = blockKey(x, y, z);
             newBlocks.set(key, { type: blockType, x, y, z });
           }
+
+          // Generate Trees
+          if (x % 5 === 0 && z % 5 === 0 && Math.random() > 0.7) {
+            for (let y = height + 1; y <= height + 4; y++) {
+              newBlocks.set(blockKey(x, y, z), { type: "wood", x, y, z });
+            }
+          }
+
+          // Generate Chests
+          if (Math.random() > 0.98) {
+            const chestId = `chest_${x}_${z}`;
+            newBlocks.set(blockKey(x, height + 1, z), { type: "chest", x, y: height + 1, z });
+            newChests.set(chestId, {
+              id: chestId,
+              x,
+              y: height + 1,
+              z,
+              items: [
+                { id: `sword_${chestId}`, type: "sword", name: "Iron Sword", value: 50 },
+                { id: `food_${chestId}`, type: "food", name: "Apple", value: 30 }
+              ]
+            });
+          }
         }
       }
-      
-      console.log(`Generated ${newBlocks.size} blocks`);
       
       set({
         phase: "playing",
@@ -173,15 +192,19 @@ export const useMinecraftGame = create<GameState>()(
         gameTime: 0,
         zombies: new Map(),
         blocks: newBlocks,
+        chests: newChests,
         isNight: false,
         inventory: {
           grass: 20,
           dirt: 20,
           stone: 10,
           wood: 10,
-          water: 10,
+          water: 0,
           air: 0,
+          chest: 0,
         },
+        items: [],
+        selectedItem: null
       });
     },
     
@@ -223,10 +246,34 @@ export const useMinecraftGame = create<GameState>()(
       });
     },
     
-    eat: (amount: number) => {
-      set((state) => ({
-        hunger: Math.min(state.maxHunger, state.hunger + amount),
-      }));
+    eat: (itemId: string) => {
+      set((state) => {
+        const item = state.items.find(i => i.id === itemId);
+        if (item && item.type === "food") {
+          return {
+            hunger: Math.min(state.maxHunger, state.hunger + item.value),
+            items: state.items.filter(i => i.id !== itemId),
+            selectedItem: state.selectedItem === itemId ? null : state.selectedItem
+          };
+        }
+        return {};
+      });
+    },
+
+    selectItem: (itemId: string | null) => {
+      set({ selectedItem: itemId });
+    },
+
+    openChest: (x: number, y: number, z: number) => {
+      const state = get();
+      const chestId = `chest_${x}_${z}`;
+      const chest = state.chests.get(chestId);
+      if (chest) {
+        set((state) => ({
+          items: [...state.items, ...chest.items],
+          chests: new Map([...state.chests].filter(([id]) => id !== chestId))
+        }));
+      }
     },
     
     // Block management
@@ -407,7 +454,10 @@ export const useMinecraftGame = create<GameState>()(
           wood: 0,
           water: 0,
           air: 0,
+          chest: 0,
         },
+        items: [],
+        selectedItem: null,
       });
     },
     
@@ -419,13 +469,16 @@ export const useMinecraftGame = create<GameState>()(
         hunger: 100,
         playerPosition: [0, 20, 0],
         droppedItems: new Map(),
+        items: [],
+        selectedItem: null,
         inventory: {
           grass: 20,
           dirt: 20,
           stone: 10,
           wood: 10,
-          water: 10,
+          water: 0,
           air: 0,
+          chest: 0,
         },
       });
     },
