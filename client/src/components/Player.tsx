@@ -52,6 +52,8 @@ export function Player() {
     }
   }, [phase, getBlock]);
   
+  const [isSwinging, setIsSwinging] = useState(false);
+
   // Pointer lock
   useEffect(() => {
     const handleClick = () => {
@@ -60,10 +62,19 @@ export function Player() {
       }
     };
     
+    const handleMouseDown = (e: MouseEvent) => {
+      if (document.pointerLockElement && phase === "playing" && e.button === 0) {
+        setIsSwinging(true);
+        setTimeout(() => setIsSwinging(false), 200);
+      }
+    };
+
     document.addEventListener("click", handleClick);
+    document.addEventListener("mousedown", handleMouseDown);
     
     return () => {
       document.removeEventListener("click", handleClick);
+      document.removeEventListener("mousedown", handleMouseDown);
       document.exitPointerLock();
     };
   }, [phase]);
@@ -182,5 +193,15 @@ export function Player() {
     updatePlayerPosition([position.current.x, position.current.y, position.current.z]);
   });
   
-  return null;
+  return (
+    <group position={[0.5, -0.5, -0.8]} rotation={[0, Math.PI / 4, 0]}>
+      <mesh 
+        position={[0, isSwinging ? 0.2 : 0, isSwinging ? -0.2 : 0]} 
+        rotation={[isSwinging ? -Math.PI / 3 : 0, 0, 0]}
+      >
+        <boxGeometry args={[0.2, 0.2, 0.6]} />
+        <meshStandardMaterial color="#d2b48c" />
+      </mesh>
+    </group>
+  );
 }
