@@ -369,6 +369,19 @@ export const useMinecraftGame = create<GameState>()(
       if (zombie) {
         const newHealth = zombie.health - damage;
         if (newHealth <= 0) {
+          // Drop food when zombie dies
+          if (Math.random() > 0.5) {
+            const [zx, zy, zz] = zombie.position;
+            const foodId = `food_drop_${Date.now()}`;
+            set((state) => ({
+              items: [...state.items, {
+                id: foodId,
+                type: "food",
+                name: "Rotten Flesh",
+                value: 20
+              }]
+            }));
+          }
           get().removeZombie(id);
         } else {
           get().updateZombie(id, { health: newHealth });
