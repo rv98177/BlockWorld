@@ -143,12 +143,15 @@ export const useMinecraftGame = create<GameState>()(
     startGame: () => {
       // Generate initial terrain with Perlin noise
       const newBlocks = new Map<string, Block>();
+      const newChests = new Map<string, Chest>();
       const CHUNK_SIZE = 16;
       const noise = createNoise(12345);
       
+      let spawnHeight = 0;
       for (let x = -CHUNK_SIZE; x < CHUNK_SIZE; x++) {
         for (let z = -CHUNK_SIZE; z < CHUNK_SIZE; z++) {
           const height = generateTerrainHeight(x, z, noise);
+          if (x === 0 && z === 0) spawnHeight = height;
           
           for (let y = 0; y <= height; y++) {
             let blockType: BlockType = "stone";
@@ -167,6 +170,23 @@ export const useMinecraftGame = create<GameState>()(
           }
         }
       }
+
+      // Add exactly one chest at spawn
+      const chestX = 0;
+      const chestY = spawnHeight + 1;
+      const chestZ = 2; // Offset slightly from spawn
+      const chestId = "starter_chest";
+      newBlocks.set(blockKey(chestX, chestY, chestZ), { type: "chest", x: chestX, y: chestY, z: chestZ });
+      newChests.set(chestId, {
+        id: chestId,
+        x: chestX,
+        y: chestY,
+        z: chestZ,
+        items: [
+          { id: "starter_sword", type: "sword", name: "Iron Sword", value: 50 },
+          { id: "starter_apple", type: "food", name: "Apple", value: 30 }
+        ]
+      });
       
       set({
         phase: "playing",
@@ -175,7 +195,7 @@ export const useMinecraftGame = create<GameState>()(
         gameTime: 0,
         zombies: new Map(),
         blocks: newBlocks,
-        chests: new Map(),
+        chests: newChests,
         isNight: false,
         inventory: {
           grass: 20,
